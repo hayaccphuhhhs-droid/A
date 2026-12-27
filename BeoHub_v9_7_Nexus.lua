@@ -1005,27 +1005,26 @@ end
 -- Home tab (profile / stats / player info)
 cont = addPage("Home", "🏠")
 do
-    local countL = label("Executions: loading...", 13, THEME.text)
+    local countL = label("Online: loading...", 13, THEME.text)
     task.spawn(function()
         local base = "https://abacus.jasoncameron.dev/"
         local ns = "beohub-nexus-tfpg3nw5h"
-        local function call(op, key)
+        local function call(op, window)
             local ok, v = pcall(function()
-                return game:GetService("HttpService"):JSONDecode(game:HttpGet(base .. op .. "/" .. ns .. "/" .. key)).value
+                return game:GetService("HttpService"):JSONDecode(game:HttpGet(base .. op .. "/" .. ns .. "/on-" .. window)).value
             end)
             return ok and v or nil
         end
-        local seen = false
-        pcall(function() seen = isfile("BeoHubCfg/counted.txt") end)
-        local runs = call("hit", "runs")
-        local users = call(seen and "get" or "hit", "users")
-        if users and not seen then
-            pcall(function()
-                if not isfolder("BeoHubCfg") then makefolder("BeoHubCfg") end
-                writefile("BeoHubCfg/counted.txt", "1")
-            end)
+        local token = {}
+        getgenv().BeoOnlineToken = token -- re-execute stops the old loop
+        local lastHit
+        while getgenv().BeoOnlineToken == token and countL.Parent do
+            local window = math.floor(os.time() / 60)
+            if window ~= lastHit and call("hit", window) then lastHit = window end
+            local n = call("get", window - 1) or call("get", window)
+            countL.Text = "Using now: ~" .. tostring(n or "?")
+            task.wait(60 - os.time() % 60 + math.random(1, 5))
         end
-        countL.Text = "Users: " .. tostring(users or "?") .. "  |  Total executions: " .. tostring(runs or "?")
     end)
 end
 do
